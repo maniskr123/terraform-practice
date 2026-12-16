@@ -3,6 +3,16 @@ resource "aws_instance" "web_server" {
     instance_type = "t3.micro"
     vpc_security_group_ids = [aws_security_group.web_sec.id]
 
+    user_data = <<-EOF
+#!/bin/bash
+yum update -y
+yum install -y httpd
+systemctl start httpd
+systemctl enable httpd
+echo "<h1>Hello from Terraform</h1>" > /var/www/html/index.html
+EOF
+
+
     tags = {
         Name = "Terraform-EC2"
     }
@@ -21,7 +31,7 @@ data "aws_ami" "amazon_linux" {
 }
 
 resource "aws_security_group" "web_sec"{
-    name = " web-server-sg"
+    name_prefix = "web-server-sg-"
     description = "Allow HTTP and SSH Traffic "
 
     ingress {
@@ -44,6 +54,8 @@ resource "aws_security_group" "web_sec"{
         cidr_blocks = ["0.0.0.0/0"]
     }
 
-
+    lifecycle {
+        create_before_destroy = true
+    }
 }
 
